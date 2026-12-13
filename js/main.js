@@ -7,12 +7,14 @@ import { initIcons, toast, modal, fmt, money, esc } from './ui.js';
 import { sfx } from './audio.js';
 import { cloud, checkCloud, startAutoSync } from './cloud.js';
 import { blackjack } from './games/blackjack.js';
-import { poker } from './games/poker.js';
+import { holdem } from './games/holdem.js';
+import { syncDrunk } from './events.js';
 import { bus } from './games/bus.js';
 import { titleScreen } from './screens/title.js';
 import { creatorScreen } from './screens/creator.js';
 import { homeScreen } from './screens/home.js';
 import { casinoScreen, tableScreen } from './screens/casino.js';
+import { barScreen } from './screens/bar.js';
 import { bankScreen } from './screens/bank.js';
 import { profileScreen } from './screens/profile.js';
 import { accountScreen } from './screens/account.js';
@@ -22,12 +24,13 @@ router.register('creator', creatorScreen);
 router.register('home', homeScreen);
 router.register('casino', casinoScreen);
 router.register('table', tableScreen);
+router.register('bar', barScreen);
 router.register('bank', bankScreen);
 router.register('profile', profileScreen);
 router.register('account', accountScreen);
 
-const GAMES = [blackjack, poker, bus];
-const IN_CASINO = ['casino', 'table'];
+const GAMES = [blackjack, holdem, bus];
+const IN_CASINO = ['casino', 'table', 'bar'];
 
 router.setGuard(async (from, to) => {
   if (from === 'table' && GAMES.some(g => g.busy())) {
@@ -81,6 +84,7 @@ export function startGame(isNew = false) {
     startAutoSync();
   }
   snapCoins();
+  syncDrunk();
   const earned = isNew ? 0 : E.offlineEarnings();
   saveLocal();
   router.go('home').then(() => {
@@ -93,14 +97,14 @@ export function startGame(isNew = false) {
 function welcome() {
   modal({
     title: `Witaj, ${esc(S.data.player.name)}!`,
-    html: `<p>Prezes Gato daje ci na start <b class="gold">20 monet</b> i mieszkanie w kartonie pod mostem. Reszta zależy od ciebie.</p>
+    html: `<p>Prezes Gato daje ci na start <b class="gold">20 monet</b> i kawalerkę na Mokotowie. Reszta zależy od ciebie.</p>
       <ul>
-        <li>🎰 W <b>kasynie</b> czekają <b class="ruby">Raven</b> (Blackjack), <b class="violet">Violet</b> (Poker) i <b class="pink">Roxy</b> (Ride the Bus).</li>
-        <li>🏠 W <b>domu</b> kupujesz rzeczy, które same zarabiają, i ulepszasz dom.</li>
-        <li>🏦 <b>Bank</b> pożyczy ci monety, ale każde wyjście do kasyna to <b>+10% odsetek</b>. Nie spłacisz na czas — przyjdzie komornik.</li>
+        <li>🎰 W <b>kasynie</b> czekają <b class="ruby">Raven</b> (Blackjack), <b class="violet">Violet</b> (Texas Hold’em) i <b class="pink">Roxy</b> (Ride the Bus). W <b>barze</b> kupisz szczęście — ale uważaj na ochronę.</li>
+        <li>🏠 Lepszy <b>dom</b> mnoży wygrane przy stołach, ale co 5 rund trzeba zapłacić <b>podatek</b>. Nie zapłacisz — Kot-Komornik zabierze wszystko.</li>
+        <li>🏦 <b>Bank</b> pożyczy ci monety, ale każde wyjście do kasyna to <b>+10% odsetek</b>.</li>
         <li>☁️ Postęp zapisuje się sam. Załóż konto w zakładce <b>Zapis</b>, by mieć go w chmurze.</li>
       </ul>
-      <p>Cel? Kupić <b>Pałac Prezesa</b> i samemu zostać Prezesem. Mrrr.</p>`,
+      <p>Cel? <b>Złota Stacja Orbitalna</b>. Mrrr.</p>`,
     buttons: [{ label: 'Do dzieła!', cls: 'emerald', value: true }],
   });
 }

@@ -22,7 +22,7 @@ export const DEALERS = {
     },
   },
   violet: {
-    id: 'violet', name: 'Violet', game: 'Poker', theme: 'violet', cls: 'violet',
+    id: 'violet', name: 'Violet', game: 'Texas Hold’em', theme: 'violet', cls: 'violet',
     style: 'elegancka, słodka',
     fur: '#7a6e90', inner: '#e8a0c8', hair: '#e4d2ff', hairHi: '#ffffff',
     eyes: '#ffcc33', lips: '#c0408a', blush: '#e89ac0',
@@ -33,7 +33,9 @@ export const DEALERS = {
       lose: ['Wybacz, kochanie... tym razem karty były po mojej stronie.', 'Twoje monety pięknie lśnią w mojej łapce~', 'Przegrałeś z klasą. To się ceni.'],
       fold: ['Pasujesz? Rozsądnie, kochanie.', 'Elegancki odwrót. Doceniam.'],
       big: ['Mój Boże... co za układ! Aż zabrakło mi tchu.', 'Takie karty widuje się raz na dziewięć żyć~'],
-      draw: ['Wymieniaj mądrze, kochanie.', 'Które karty ci się nie podobają?'],
+      draw: ['Podbijasz czy czekasz, kochanie?', 'Spójrz na swoje karty... i na moje oczy~'],
+      raise: ['Odważnie! Lubię zdecydowanych.', 'Podbijasz? Mrrr, robi się gorąco.'],
+      check: ['Czekasz? Cierpliwość to cnota~', 'Spokojnie... zobaczmy, co przyniesie stół.'],
     },
   },
   roxy: {

@@ -194,13 +194,14 @@ const POS = {
 };
 
 const STYLES = [
-  { wall: '#9a6e45', wall2: '#8a6038', floor: '#4a3a30', floor2: '#3a2c24', trim: '#5a3e24', frame: '#5a3e24' },
-  { wall: '#5f7a5a', wall2: '#56704f', floor: '#7a5232', floor2: '#6a4428', trim: '#3a2a1a', frame: '#e8e0d0' },
-  { wall: '#c9b48a', wall2: '#b8a27a', floor: '#9a6a3a', floor2: '#8a5a2e', trim: '#6a4a2a', frame: '#ffffff' },
-  { wall: '#8a3a3a', wall2: '#ffc93c', floor: '#6a4428', floor2: '#5a3820', trim: '#3a1a10', frame: '#3a1a10' },
-  { wall: '#e8e4dc', wall2: '#c8c0b8', floor: '#f0ece4', floor2: '#d0c8bc', trim: '#b8a888', frame: '#c8b898' },
-  { wall: '#1c2238', wall2: '#2a3250', floor: '#14141c', floor2: '#1e1e2a', trim: '#3a3a50', frame: '#4a4a60' },
-  { wall: '#5a0e1e', wall2: '#ffc93c', floor: '#f0e8d8', floor2: '#1c1a24', trim: '#ffc93c', frame: '#ffc93c' },
+  { wall: '#7d8f6e', wall2: '#738563', floor: '#7a5232', floor2: '#6a4428', trim: '#3a2a1a', frame: '#e8e0d0' }, // kawalerka
+  { wall: '#d8c8a8', wall2: '#c4b08a', floor: '#6a2a3a', floor2: '#5a1e2e', trim: '#8a6a3a', frame: '#f0e8d8' }, // hotel
+  { wall: '#1c2238', wall2: '#2a3250', floor: '#14141c', floor2: '#1e1e2a', trim: '#3a3a50', frame: '#4a4a60' }, // apartament
+  { wall: '#eee8dc', wall2: '#d8d0c0', floor: '#f0ece4', floor2: '#d0c8bc', trim: '#b8a888', frame: '#ffffff' }, // willa
+  { wall: '#4a2a18', wall2: '#5a3420', floor: '#3a2214', floor2: '#2e1a0e', trim: '#c8901c', frame: '#2a1a0e' }, // rezydencja
+  { wall: '#5a0e1e', wall2: '#ffc93c', floor: '#f0e8d8', floor2: '#1c1a24', trim: '#ffc93c', frame: '#ffc93c' }, // pałac
+  { wall: '#c8b078', wall2: '#a89058', floor: '#d8b878', floor2: '#c0a060', trim: '#6a4a22', frame: '#6a4a22' }, // wyspa
+  { wall: '#3a4258', wall2: '#ffc93c', floor: '#2a3040', floor2: '#1c2230', trim: '#ffc93c', frame: '#c8d0e0' }, // stacja
 ];
 
 function sky(p, x, y, w, h, f, big = false) {
@@ -216,33 +217,74 @@ function sky(p, x, y, w, h, f, big = false) {
   }
 }
 
+/* widoki za oknem */
+function garden(p, x, y, w, h, f) {
+  for (let j = 0; j < h; j++) p.hl(x, y + j, w, j < h * 0.45 ? '#8ad0ff' : '#5ab04a');
+  p.ell(x + 6, y + 5, 3, 3, '#fff3a0');
+  p.rect(x + 4, y + h * 0.55, w - 8, h * 0.3, '#3ab0e0').hl(x + 4, y + h * 0.55, w - 8, '#bfefff');
+  for (let i = 0; i < 3; i++) p.hl(x + 6 + ((f + i * 5) % (w - 14)), y + h * 0.65 + i * 2, 3, '#bfefff');
+  for (const tx of [x + 2, x + w - 6]) p.ell(tx + 2, y + h * 0.35, 4, 5, '#2a7a2a').vl(tx + 2, y + h * 0.45, 4, '#5a3a1a');
+}
+function helipad(p, x, y, w, h, f) {
+  for (let j = 0; j < h; j++) p.hl(x, y + j, w, j < h * 0.55 ? '#1a1838' : '#3a3a44');
+  p.ell(x + w / 2, y + h * 0.78, w * 0.32, h * 0.16, '#5a5a66').ring(x + w / 2, y + h * 0.78, w * 0.32, h * 0.16, '#ffd23f', 0.75);
+  p.sprite(['X.X', 'XXX', 'X.X'], x + w / 2 - 1, y + h * 0.72, { X: '#ffffff' });
+  const hx = x + w / 2 - 6, hy = y + h * 0.35;
+  p.ell(hx + 6, hy + 5, 5, 3, '#d6283f').rect(hx + 10, hy + 4, 7, 2, '#d6283f').rect(hx + 16, hy + 2, 2, 3, '#d6283f').ell(hx + 4, hy + 4, 2, 1.5, '#8ad0ff');
+  p.hl(hx + 2, hy + 9, 9, '#c8c8d8').vl(hx + 6, hy + 1, 2, '#c8c8d8');
+  p.hl(hx + (f % 2 ? -3 : 1), hy, 15, '#e8e8f0');
+  p.dots([x + 3, y + 3, x + w - 5, y + 5, x + 12, y + 2], '#fff8d0').px(x + w - 6, y + h * 0.5, f % 2 ? '#ff3f6c' : '#3a3a44');
+}
+function sea(p, x, y, w, h, f) {
+  for (let j = 0; j < h; j++) p.hl(x, y + j, w, j < h * 0.25 ? '#ff8a5a' : j < h * 0.5 ? '#ffb070' : '#2a8ac0');
+  p.ell(x + w * 0.6, y + h * 0.5, 6, 4, '#fff0a0');
+  for (let i = 0; i < 5; i++) p.hl(x + ((i * 13 + f * 2) % w), y + h * 0.62 + i * 2.5, 4, '#8ad8ff');
+  p.ell(x + w * 0.25, y + h * 0.52, 8, 2, '#e8d088').rect(x + w * 0.2, y + h * 0.36, 6, 5, '#ffc93c').px(x + w * 0.2 + 2, y + h * 0.34, '#ff3f6c');
+  const px = x + w - 8;
+  p.line(px, y + h, px - 2, y + h * 0.3, '#6a4a22');
+  for (const [dx, dy] of [[-7, 2], [6, 2], [-5, -2], [5, -2]]) p.line(px - 2, y + h * 0.3, px - 2 + dx, y + h * 0.3 + dy + 2, '#2a8a3a');
+}
+function space(p, cx, cy, r, f) {
+  p.ell(cx, cy, r, r, '#05040e');
+  const rnd = i => Math.abs((Math.sin(i * 91.7) * 43758.5) % 1);
+  for (let i = 0; i < r * 2; i++) p.px(cx - r + rnd(i) * r * 2, cy - r + rnd(i + 50) * r * 2, (i + f) % 5 ? '#fff8d0' : '#5a5a8a');
+  p.ell(cx + r * 0.3, cy + r * 0.35, r * 0.55, r * 0.55, '#2a6ad0').ell(cx + r * 0.2, cy + r * 0.3, r * 0.2, r * 0.15, '#3ab54a').ell(cx + r * 0.45, cy + r * 0.45, r * 0.15, r * 0.12, '#3ab54a');
+  p.ring(cx, cy, r + 1, r + 1, '#ffc93c', 0.7);
+}
+
 export function drawRoom(st, f = 0) {
-  const lvl = st.house.level, T = STYLES[lvl];
+  const lvl = st.house.level, T = STYLES[lvl] || STYLES[0];
   const p = new Pix(RW, RH);
   // ściana
   p.rect(0, 0, RW, 66, T.wall);
-  if (lvl === 0) { for (let x = 0; x < RW; x += 3) p.vl(x, 0, 66, T.wall2); p.rect(70, 20, 14, 10, '#d8d0c0').hl(71, 22, 12, '#888').hl(71, 25, 9, '#888'); }
-  if (lvl === 1) for (let x = 0; x < RW; x += 8) p.vl(x, 0, 66, T.wall2);
-  if (lvl === 2) for (let y = 4; y < 64; y += 8) for (let x = (y / 8 % 2) * 4; x < RW; x += 8) p.px(x, y, T.wall2);
-  if (lvl === 3 || lvl === 6) for (let y = 6; y < 62; y += 10) for (let x = ((y / 10) % 2) * 6; x < RW; x += 12) p.dots([x, y - 1, x - 1, y, x + 1, y, x, y + 1], T.wall2);
-  if (lvl === 4) for (let i = 0; i < 12; i++) p.line(i * 17, 0, i * 17 + 10, 60, T.wall2);
-  if (lvl === 6) { p.hl(0, 2, RW, '#ffc93c').hl(0, 58, RW, '#ffc93c'); }
-  // okno
-  if (lvl === 5) { sky(p, 4, 4, 184, 52, f, true); for (let x = 4; x <= 188; x += 46) p.rect(x - 1, 4, 2, 52, T.frame); p.hl(4, 4, 184, T.frame).hl(4, 55, 184, T.frame); }
-  else if (lvl === 0) { sky(p, 10, 12, 30, 24, f); p.dots([10, 12, 11, 12, 10, 13, 39, 12, 39, 13, 39, 35, 38, 35, 10, 35], T.wall); }
-  else { sky(p, 8, 10, 34, 28, f); p.rect(7, 9, 36, 1, T.frame).rect(7, 38, 36, 2, T.frame).rect(7, 9, 1, 30, T.frame).rect(42, 9, 1, 30, T.frame).rect(24, 10, 2, 28, T.frame).rect(8, 23, 34, 1, T.frame); if (lvl >= 3) { p.rect(4, 8, 3, 34, '#8e0d2c').rect(43, 8, 3, 34, '#8e0d2c'); } }
+  if (lvl === 0) for (let x = 0; x < RW; x += 8) p.vl(x, 0, 66, T.wall2);
+  if (lvl === 1) { for (let y = 4; y < 64; y += 8) for (let x = (y / 8 % 2) * 4; x < RW; x += 8) p.px(x, y, T.wall2); for (const lx of [60, 132]) p.rect(lx, 14, 4, 6, '#fff3c0').rect(lx - 1, 20, 6, 2, '#c8901c'); }
+  if (lvl === 3) for (let i = 0; i < 12; i++) p.line(i * 17, 0, i * 17 + 10, 60, T.wall2);
+  if (lvl === 4) { for (let x = 0; x < RW; x += 16) p.vl(x, 0, 66, T.wall2); p.hl(0, 40, RW, T.trim); }
+  if (lvl === 5) { for (let y = 6; y < 62; y += 10) for (let x = ((y / 10) % 2) * 6; x < RW; x += 12) p.dots([x, y - 1, x - 1, y, x + 1, y, x, y + 1], T.wall2); p.hl(0, 2, RW, '#ffc93c').hl(0, 58, RW, '#ffc93c'); }
+  if (lvl === 6) for (let x = 0; x < RW; x += 4) p.vl(x, 0, 66, x % 8 ? T.wall2 : '#d8c088');
+  if (lvl === 7) { for (let x = 0; x < RW; x += 24) p.vl(x, 0, 66, '#2a3044'); for (let y = 10; y < 66; y += 18) p.hl(0, y, RW, '#2a3044'); p.hl(0, 2, RW, '#ffc93c').hl(0, 61, RW, '#ffc93c'); for (let x = 12; x < RW; x += 24) p.px(x, 6, f % 2 ? '#23d9a0' : '#0a6048'); }
+  // okno / widok
+  if (lvl === 2) { sky(p, 4, 4, 184, 52, f, true); for (let x = 4; x <= 188; x += 46) p.rect(x - 1, 4, 2, 52, T.frame); p.hl(4, 4, 184, T.frame).hl(4, 55, 184, T.frame); }
+  else if (lvl === 3) { garden(p, 6, 8, 44, 34, f); p.rect(5, 7, 46, 1, T.frame).rect(5, 42, 46, 2, T.frame).vl(5, 7, 36, T.frame).vl(50, 7, 36, T.frame).vl(28, 8, 34, T.frame); }
+  else if (lvl === 4) { helipad(p, 6, 6, 46, 32, f); p.rect(5, 5, 48, 2, T.trim).rect(5, 38, 48, 2, T.trim).rect(5, 5, 2, 35, T.trim).rect(51, 5, 2, 35, T.trim); p.rect(2, 4, 3, 38, '#5a0e1e').rect(53, 4, 3, 38, '#5a0e1e'); }
+  else if (lvl === 6) { sea(p, 4, 6, 60, 36, f); p.rect(3, 5, 62, 2, T.frame).rect(3, 42, 62, 2, T.frame).vl(3, 5, 39, T.frame).vl(64, 5, 39, T.frame); }
+  else if (lvl === 7) { space(p, 24, 24, 15, f); space(p, 168, 20, 10, f + 3); }
+  else { sky(p, 8, 10, 34, 28, f); p.rect(7, 9, 36, 1, T.frame).rect(7, 38, 36, 2, T.frame).rect(7, 9, 1, 30, T.frame).rect(42, 9, 1, 30, T.frame).rect(24, 10, 2, 28, T.frame).rect(8, 23, 34, 1, T.frame); if (lvl >= 1) { p.rect(4, 8, 3, 34, '#8e0d2c').rect(43, 8, 3, 34, '#8e0d2c'); } }
   // kolumny
-  if (lvl === 4 || lvl === 6) for (const cx of [46, 146]) { p.rect(cx, 4, 6, 62, lvl === 6 ? '#ffc93c' : '#f8f4ec').vl(cx + 1, 4, 62, lvl === 6 ? '#fff3a0' : '#ffffff').vl(cx + 5, 4, 62, lvl === 6 ? '#c8901c' : '#d0c8bc').rect(cx - 1, 2, 8, 3, T.trim); }
+  if (lvl === 3 || lvl === 5) for (const cx of [60, 146]) { p.rect(cx, 4, 6, 62, lvl === 5 ? '#ffc93c' : '#f8f4ec').vl(cx + 1, 4, 62, lvl === 5 ? '#fff3a0' : '#ffffff').vl(cx + 5, 4, 62, lvl === 5 ? '#c8901c' : '#d0c8bc').rect(cx - 1, 2, 8, 3, T.trim); }
   // listwa i podłoga
   p.rect(0, 64, RW, 3, T.trim);
   for (let y = 67; y < RH; y++) p.hl(0, y, RW, T.floor);
-  if (lvl <= 1 || lvl === 3) for (let y = 67; y < RH; y += 5) { p.hl(0, y, RW, T.floor2); for (let x = (y * 7) % 23; x < RW; x += 23) p.vl(x, y, 5, T.floor2); }
-  if (lvl === 0) for (let i = 0; i < 60; i++) p.px((i * 37) % RW, 67 + (i * 13) % 33, '#5a4a3e');
-  if (lvl === 2) for (let y = 67; y < RH; y += 4) for (let x = ((y / 4) % 2) * 6; x < RW; x += 12) p.rect(x, y, 6, 4, T.floor2);
-  if (lvl === 4 || lvl === 6) for (let y = 67; y < RH; y += 8) for (let x = ((y - 67) / 8 % 2) * 12; x < RW; x += 24) p.rect(x, y, 12, 8, T.floor2);
-  if (lvl === 5) for (let y = 70; y < RH; y += 6) p.hl(0, y, RW, T.floor2);
-  if (lvl === 6) p.rect(70, 67, 52, 33, '#8e0d2c').vl(70, 67, 33, '#ffc93c').vl(121, 67, 33, '#ffc93c');
+  if (lvl === 0 || lvl === 4) for (let y = 67; y < RH; y += 5) { p.hl(0, y, RW, T.floor2); for (let x = (y * 7) % 23; x < RW; x += 23) p.vl(x, y, 5, T.floor2); }
+  if (lvl === 1) for (let y = 69; y < RH; y += 6) for (let x = (y % 12); x < RW; x += 12) p.dots([x, y, x + 1, y + 1, x - 1, y + 1, x, y + 2], T.floor2);
+  if (lvl === 2) for (let y = 70; y < RH; y += 6) p.hl(0, y, RW, T.floor2);
+  if (lvl === 3 || lvl === 5) for (let y = 67; y < RH; y += 8) for (let x = ((y - 67) / 8 % 2) * 12; x < RW; x += 24) p.rect(x, y, 12, 8, T.floor2);
+  if (lvl === 5) p.rect(70, 67, 52, 33, '#8e0d2c').vl(70, 67, 33, '#ffc93c').vl(121, 67, 33, '#ffc93c');
+  if (lvl === 6) for (let y = 67; y < RH; y += 4) p.hl(0, y, RW, T.floor2);
+  if (lvl === 7) { for (let y = 67; y < RH; y += 4) p.hl(0, y, RW, T.floor2); for (let x = 0; x < RW; x += 8) p.vl(x, 67, 33, T.floor2); p.hl(0, 67, RW, '#ffc93c'); }
   if (lvl === 0) { p.rect(150, 78, 30, 8, '#c8a878').hl(150, 78, 30, '#e0c898'); } // stary materac
+  if (lvl === 1) { p.rect(150, 74, 34, 12, '#f8f4ee').rect(150, 72, 34, 3, '#8a6a3a').rect(152, 75, 10, 4, '#ffffff').hl(150, 80, 34, '#d8d0c0'); } // hotelowe łóżko
 
   const own = id => (st.house.gens[id] || 0) > 0 || st.house.decor[id];
   const put = (id) => {

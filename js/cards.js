@@ -46,3 +46,15 @@ export function renderHand(el, cards, { hidden = new Set(), extra = () => '' } =
   }).join('');
 }
 export function resetHand(el) { el._seen = new Map(); el.innerHTML = ''; }
+
+/**
+ * Dobranie karty ze szczęściem: z prawdopodobieństwem p bierzemy dwie karty
+ * i zostawiamy lepszą wg score(), drugą wtasowujemy z powrotem do talii.
+ */
+export function luckyPop(deck, p, score) {
+  if (deck.length < 2 || !(p > 0) || Math.random() >= p) return deck.pop();
+  const a = deck.pop(), b = deck.pop();
+  const [keep, back] = score(a) >= score(b) ? [a, b] : [b, a];
+  deck.splice(rand(deck.length + 1), 0, back);
+  return keep;
+}

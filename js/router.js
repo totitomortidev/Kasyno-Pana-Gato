@@ -19,8 +19,10 @@ export const router = {
     const from = current;
     cleanups.forEach(f => { try { f(); } catch (e) { console.error(e); } });
     cleanups = [];
-    const el = document.getElementById('screen');
-    el.innerHTML = '';
+    // świeży element ekranu: nasłuchiwacze kliknięć z poprzedniego ekranu znikają razem ze starym
+    const old = document.getElementById('screen');
+    const el = old.cloneNode(false);
+    old.replaceWith(el);
     el.className = 'screen screen-' + name;
     void el.offsetWidth;
     current = name;

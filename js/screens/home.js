@@ -14,6 +14,7 @@ export function homeScreen(el) {
     <div class="home-top">
       <h1 data-hname></h1>
       <span class="pill" data-mult></span>
+      <span class="pill" data-win></span>
       <span class="spacer"></span>
       <button class="btn ruby big" data-go="casino">🎰 Idź do kasyna</button>
     </div>
@@ -23,6 +24,7 @@ export function homeScreen(el) {
       <button class="btn ghost" data-tab="gens">💸 Zarabiacze</button>
       <button class="btn ghost" data-tab="decor">🛋️ Wystrój i ulepszenia</button>
       <button class="btn ghost" data-tab="house">🏠 Przeprowadzka</button>
+      <button class="btn ghost" data-tab="booth">🎰 Budka i CBŚP</button>
       <button class="btn ghost" data-tab="vip">💳 Karta VIP</button>
     </div>
     <div data-list></div>`;
@@ -34,7 +36,8 @@ export function homeScreen(el) {
 
   const head = () => {
     $('[data-hname]', el).textContent = E.HOUSES[st.house.level].name;
-    $('[data-mult]', el).textContent = `Mnożnik zarobków ×${E.mult().toFixed(2).replace('.', ',')}`;
+    $('[data-mult]', el).textContent = `Dom zarabia ×${E.mult().toFixed(2).replace('.', ',')}`;
+    $('[data-win]', el).textContent = `Wygrane przy stołach ×${E.winMult().toFixed(2).replace('.', ',')}`;
   };
 
   const list = $('[data-list]', el);
@@ -44,6 +47,7 @@ export function homeScreen(el) {
     if (tab === 'gens') list.innerHTML = `<div class="shop-list">${E.GENS.map(genHTML).join('')}</div>`;
     if (tab === 'decor') list.innerHTML = `<div class="shop-list">${E.DECOR.map(decorHTML).join('')}</div>`;
     if (tab === 'house') list.innerHTML = houseHTML();
+    if (tab === 'booth') list.innerHTML = boothHTML();
     if (tab === 'vip') list.innerHTML = vipHTML();
     refresh();
   };
@@ -73,6 +77,7 @@ export function homeScreen(el) {
       if (E.takeHandout()) { sfx.coin(); toast(`Prezes Gato rzuca ci ${E.HANDOUT.amount} monet. „Tylko nie przepuść wszystkiego... albo przepuść, mrr.”`, 'good'); refresh(); }
       return;
     }
+    if (b.dataset.toggle !== undefined) { E.toggleBooth(); sfx.click(); toast(st.house.boothOn ? '🎰 Automaty włączone — kasa leci, radar rośnie.' : '🔌 Automaty wyłączone — radar CBŚP będzie opadał.', st.house.boothOn ? 'good' : ''); return; }
     const buy = b.dataset.buy;
     if (!buy) return;
     const [kind, id] = buy.split(':');
@@ -81,6 +86,8 @@ export function homeScreen(el) {
     if (kind === 'decor') { const x = E.DECOR.find(x => x.id === id); ok = E.buyDecor(x); msg = `Kupiono: ${x.name}`; }
     if (kind === 'house') { ok = E.upgradeHouse(); msg = `Przeprowadzka! Witaj w: ${E.HOUSES[st.house.level].name}`; if (ok) coinRain(40); }
     if (kind === 'vip') { ok = E.buyVip(); msg = `Masz teraz: ${E.VIPS[st.house.vip].name}`; }
+    if (kind === 'booth') { ok = E.buyBooth(); msg = `Budka z Automatami — poziom ${st.house.booth} (+${fmt(E.boothInc())}/rundę)`; }
+    if (kind === 'cover') { const c = E.COVERS.find(x => x.id === id); ok = E.buyCover(c); msg = `${c.name}: radar CBŚP spada do ${Math.round(st.radar)}%`; }
     if (ok) { sfx.buy(); toast(msg, 'good'); } else { sfx.bad(); }
   });
 
@@ -89,7 +96,7 @@ export function homeScreen(el) {
     return `<div class="item ${locked ? 'locked' : ''} ${lvl ? 'owned' : ''}">
       <div class="ico"><img src="${itemIcon(g.id)}" alt=""></div>
       <div><h4>${g.name}</h4>
-        <div class="lvl">${lvl ? `Poziom ${lvl} · +${fmt(g.inc * lvl * E.mult())}/min` : `+${fmt(g.inc * E.mult())}/min za poziom`}</div>
+        <div class="lvl">${lvl && locked ? `😴 Uśpione (poziom ${lvl}) — wróć do lepszego domu` : lvl ? `Poziom ${lvl} · +${fmt(g.inc * lvl * E.mult())}/min` : `+${fmt(g.inc * E.mult())}/min za poziom`}</div>
         <p>${g.desc}</p>
         <div class="acts">${locked ? `<span class="pill">🔒 ${E.HOUSES[g.req].name}</span>`
           : max ? '<span class="pill">MAX</span>'
@@ -107,21 +114,53 @@ export function homeScreen(el) {
   }
   function houseHTML() {
     const lvl = st.house.level, next = E.HOUSES[lvl + 1];
-    const steps = E.HOUSES.map((h, i) => `<span class="${i < lvl ? 'done' : i === lvl ? 'cur' : ''}">${i + 1}. ${h.name}</span>`).join('');
+    const rows = E.HOUSES.map((h, i) => `<tr class="${i < lvl ? 'done' : i === lvl ? 'cur' : ''}">
+        <td>${i + 1}. ${h.name}</td><td>${h.cost ? fmt(h.cost) : '—'}</td><td>${h.tax ? fmt(h.tax) : '—'}</td><td>×${h.win.toFixed(2).replace('.', ',')}</td></tr>`).join('');
     const unlocks = next ? [
       ...E.GENS.filter(g => g.req === lvl + 1).map(g => g.name),
       ...E.DECOR.filter(g => g.req === lvl + 1).map(g => g.name),
       ...E.VIPS.filter(g => g.req === lvl + 1).map(g => g.name),
+      ...(lvl + 1 === E.BOOTH.minHouse ? ['Budka z Automatami'] : []),
     ] : [];
     return `<div class="panel alt">
       <h2>${E.HOUSES[lvl].name}</h2>
-      <p>Każdy poziom domu daje <b class="emerald">+10%</b> do zarobków, większy limit kredytowy w banku i odblokowuje nowe rzeczy.</p>
-      <div class="house-steps">${steps}</div>
+      <p>Każdy dom <b class="emerald">mnoży wygrane przy stołach</b> i zarobki domu, podnosi limit kredytu i odblokowuje nowe rzeczy.
+        Ale uwaga: co <b>5 rund</b> przy stołach płacisz <b class="ruby">podatek od nieruchomości</b>. Brak gotówki = Kot-Komornik zabiera całą kasę, a ty wracasz do kawalerki.</p>
+      <div class="tbl-wrap"><table class="houses"><thead><tr><th>Posiadłość</th><th>Koszt</th><th>Podatek / 5 rund</th><th>Wygrane</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${next ? `<h3 style="margin-top:16px">Następny: ${next.name}</h3>
-        <p>Odblokuje: ${unlocks.join(', ') || '—'}. Limit kredytu: ${money(next.credit)}.</p>
+        <p>Odblokuje: ${unlocks.join(', ') || '—'}. Limit kredytu: ${money(next.credit)}. Podatek: ${money(next.tax)} co 5 rund.</p>
         <div class="progress"><i style="width:${Math.min(100, st.coins / next.cost * 100)}%"></i></div>
         <button class="btn big emerald" data-buy="house:1" data-cost="${next.cost}">Przeprowadź się ${money(next.cost)}</button>`
-        : `<h3 style="margin-top:16px">Mieszkasz w Pałacu. Jesteś Prezesem. 🎩</h3><p>Teraz tylko utrzymać fortunę... i może kupić Kartę Prezesa.</p>`}
+        : `<h3 style="margin-top:16px">Jesteś na orbicie. Wyżej się nie da. 🚀</h3><p>Teraz tylko płacić podatki... i może kupić Kartę Prezesa.</p>`}
+    </div>`;
+  }
+  function boothHTML() {
+    const h = st.house, lvl = h.booth, max = E.boothMax(), locked = h.level < E.BOOTH.minHouse;
+    const next = E.BOOTH.levels[lvl];
+    const r = st.radar, rc = r >= 80 ? 'hot' : r >= 50 ? 'warm' : '';
+    return `<div class="panel alt booth">
+      <div class="booth-head">
+        <div class="ico big"><img src="${itemIcon('slot')}" alt=""></div>
+        <div><h2>Budka z Automatami</h2>
+          <p>Jednoręcy bandyci na twoim podwórku. Płacą <b class="emerald">po każdej rundzie</b> przy stole — idealne na podatki.</p></div>
+      </div>
+      ${locked ? `<div class="warnbox">🔒 Budkę możesz postawić od domu: <b>${E.HOUSES[E.BOOTH.minHouse].name}</b>.${lvl ? ` Twoja budka (poziom ${lvl}) czeka w magazynie.` : ''}</div>` : `
+      <div class="booth-row">
+        <div class="kv">
+          <dt>Poziom</dt><dd>${lvl} / ${max}</dd>
+          <dt>Dochód</dt><dd class="emerald">${lvl ? '+' + fmt(E.boothInc()) + ' / rundę' : '—'}</dd>
+        </div>
+        ${lvl ? `<button class="toggle ${h.boothOn ? 'on' : ''}" data-toggle><span></span>${h.boothOn ? 'Automaty WŁĄCZONE' : 'Automaty WYŁĄCZONE'}</button>` : ''}
+      </div>
+      ${next && lvl < max ? `<button class="btn big emerald" data-buy="booth:1" data-cost="${next[1]}">${lvl ? 'Rozbuduj' : 'Postaw budkę'} (+${fmt(next[0])}/rundę) ${money(next[1])}</button>`
+        : next ? `<p class="muted">Kolejne poziomy odblokuje lepszy dom.</p>` : '<p class="gold">Budka na maksa! 🎰</p>'}`}
+      <h3 style="margin-top:18px">🚨 Radar CBŚP</h3>
+      <div class="radar ${rc}"><i style="width:${r}%"></i><span>${Math.round(r)}%</span></div>
+      <p class="small muted">Włączone automaty: <b>+${3 + Math.max(1, lvl)}%</b> po każdej rundzie. Wielkie wygrane też podnoszą radar. Wyłączone automaty: <b>−7%</b>/rundę (bez dochodu).
+        Przy <b class="ruby">100%</b> — nalot: konfiskata budki i 60% gotówki. Ratunek: Topowy Adwokat za <b>${fmt(E.lawyerCost())}</b> (jeśli masz tyle przy sobie).</p>
+      <h3 style="margin-top:14px">🧺 Przykrywki (pranie pieniędzy)</h3>
+      <div class="shop-list">${E.COVERS.map(c => `<div class="item"><div class="ico emoji">${c.ic}</div><div><h4>${c.name}</h4><p>${c.desc}</p>
+        <div class="acts"><button class="btn sm" data-buy="cover:${c.id}" data-cost="${E.coverCost(c)}" data-lock="${r <= 0 ? 1 : 0}">Kup ${money(E.coverCost(c))}</button></div></div></div>`).join('')}</div>
     </div>`;
   }
   function vipHTML() {

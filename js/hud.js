@@ -6,7 +6,7 @@ import { drawGato } from './sprites.js';
 import { fmt, coin, $ } from './ui.js';
 import { sfx, isMuted, toggleMute } from './audio.js';
 
-const NAV = [['home', '🏠 Dom'], ['casino', '🎰 Kasyno'], ['bank', '🏦 Bank'], ['profile', '😺 Postać'], ['account', '☁️ Zapis']];
+const NAV = [['home', '🏠', 'Dom'], ['casino', '🎰', 'Kasyno'], ['bank', '🏦', 'Bank'], ['profile', '😺', 'Postać'], ['account', '☁️', 'Zapis']];
 let shown = 0;
 
 export function initHud() {
@@ -19,20 +19,20 @@ export function initHud() {
       <div class="stat debt hidden" data-debtbox><div><span class="lbl">Dług · zostało wizyt</span><span class="val" data-debt>0</span></div></div>
     </div>
     <nav class="hud-nav">
-      ${NAV.map(([k, l]) => `<button class="btn ghost" data-go="${k}">${l}</button>`).join('')}
-      <button class="btn ghost" data-mute title="Dźwięk">${isMuted() ? '🔇' : '🔊'}</button>
+      ${NAV.map(([k, ic, l]) => `<button class="btn ghost" data-go="${k}"><i>${ic}</i><span>${l}</span></button>`).join('')}
+      <button class="btn ghost" data-mute title="Dźwięk"><i data-mi>${isMuted() ? '🔇' : '🔊'}</i><span>Dźwięk</span></button>
     </nav></div>`;
   drawGato().render($('canvas', hud));
   hud.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) { sfx.click(); router.go(b.dataset.go); }
-    if (b.dataset.mute !== undefined) { b.textContent = toggleMute() ? '🔇' : '🔊'; sfx.click(); }
+    if (b.dataset.mute !== undefined) { b.querySelector('[data-mi]').textContent = toggleMute() ? '🔇' : '🔊'; sfx.click(); }
   });
   on('change', update);
   on('route', name => {
     hud.hidden = name === 'title' || name === 'creator';
-    const map = { table: 'casino' };
+    const map = { table: 'casino', bar: 'casino' };
     hud.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('active', b.dataset.go === (map[name] || name) && !b.classList.contains('logo-btn')));
     update();
   });

@@ -11,12 +11,16 @@ export function emit(evt, arg) { (listeners[evt] || []).forEach(f => { try { f(a
 export function newState(player) {
   const now = Date.now();
   return {
-    v: 1,
+    v: 2,
     player,
     coins: 20,
     bank: { debt: 0, visitsLeft: 0, rate: 0.10, komornik: 0 },
-    house: { level: 0, gens: {}, decor: {}, vip: 0 },
-    stats: { visits: 0, hands: 0, wins: 0, losses: 0, biggestWin: 0, maxCoins: 20, loans: 0, earnedHome: 0, wagered: 0 },
+    house: { level: 0, gens: {}, decor: {}, vip: 0, booth: 0, boothOn: true },
+    taxIn: 5,          // rund do podatku od nieruchomości
+    radar: 0,          // radar CBŚP 0..100
+    bar: { luck: 0, risk: 0, drunk: 0, drank: false },
+    symp: { raven: 0, violet: 0, roxy: 0 },
+    stats: { visits: 0, hands: 0, wins: 0, losses: 0, biggestWin: 0, maxCoins: 20, loans: 0, earnedHome: 0, wagered: 0, taxes: 0, drinks: 0, kicked: 0, raids: 0, boothEarned: 0 },
     ach: {},
     bets: {},
     lastTick: now,
@@ -29,6 +33,11 @@ export function newState(player) {
 /** uzupełnia brakujące pola w starszych zapisach */
 export function migrate(d) {
   const base = newState(d.player || {});
+  if ((d.v || 1) < 2 && d.house) { // 7 starych poziomów domu -> 8 nowych
+    d.house.level = [0, 0, 1, 2, 4, 6, 7][d.house.level] ?? 0;
+    d.v = 2;
+  }
+  if (!Number.isFinite(d.coins)) d.coins = 0;
   for (const k of Object.keys(base)) {
     if (d[k] === undefined) d[k] = base[k];
     else if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) d[k] = { ...base[k], ...d[k] };

@@ -1,17 +1,17 @@
 // Ride the Bus u Roxy: 4 przystanki, po każdym trafieniu można zgarnąć wygraną.
 import { S } from '../state.js';
 import * as E from '../economy.js';
-import { makeDeck, renderHand, resetHand, isRed, SUIT_NAMES } from '../cards.js';
-import { drawBus, suitURL } from '../sprites.js';
-import { betControl, sleep, fmt, toast, floatText, coinRain, shake, $, $$ } from '../ui.js';
+import { makeDeck, renderHand, resetHand, isRed, SUIT_NAMES, luckyPop } from '../cards.js';
+import { drawBus } from '../sprites.js';
+import { betControl, sleep, fmt, toast, floatText, coinRain, shake, tx, $, $$ } from '../ui.js';
 import { sfx } from '../audio.js';
 
 const MULT = [2, 3, 4, 20];
 const STEPS = [
-  { q: 'Czerwona czy czarna?', opts: [['red', '🟥 Czerwona', 'ruby'], ['black', '⬛ Czarna', 'ghost']] },
-  { q: 'Wyżej czy niżej?', opts: [['hi', '⬆ Wyżej', 'emerald'], ['lo', '⬇ Niżej', 'sky']] },
-  { q: 'Pomiędzy czy poza?', opts: [['in', '↔ Pomiędzy', 'violet'], ['out', '⇹ Poza', '']] },
-  { q: 'Jaki kolor (znak)?', opts: [['s', 'Pik', 'ghost'], ['h', 'Kier', 'ruby'], ['d', 'Karo', 'ruby'], ['c', 'Trefl', 'ghost']] },
+  { q: 'Czerwona czy czarna?', opts: [['red', '<i class="sg">♥♦</i> Czerwone', 'fr'], ['black', '<i class="sg">♠♣</i> Czarne', 'fk']] },
+  { q: 'Wyżej czy niżej?', opts: [['hi', '▲ Wyżej', 'fe'], ['lo', '▼ Niżej', 'fs']] },
+  { q: 'Pomiędzy czy poza?', opts: [['in', '↔ Pomiędzy', 'fv'], ['out', '⇹ Poza', 'fg']] },
+  { q: 'Jaki znak?', opts: [['s', '<i class="sg">♠</i> Pik', 'fk'], ['h', '<i class="sg">♥</i> Kier', 'fr'], ['d', '<i class="sg">♦</i> Karo', 'fr'], ['c', '<i class="sg">♣</i> Trefl', 'fk']] },
 ];
 
 function check(step, choice, cards) {
@@ -47,15 +47,15 @@ export const bus = {
       </div>
       <div class="bus-track">${STEPS.map((s, i) => `<div class="bus-step" data-step="${i}"><div class="cards" data-c="${i}"><div class="card slot">?</div></div><div class="mult">×${MULT[i]}</div><div class="q">${s.q}</div></div>`).join('')}</div>
       <div class="msg" data-msg>Kup bilet (postaw zakład) i ruszamy!</div>
-      <div class="controls col" data-p="bet"><div data-bet></div><button class="btn big emerald" data-a="start">🚌 Wsiadam</button></div>
-      <div class="controls col hidden" data-p="play"><div class="row" style="justify-content:center;gap:0" data-opts></div>
-        <button class="btn" data-a="cash">💰 Zgarnij <span data-cashv></span></button></div>`;
+      <div class="controls" data-p="bet"><div data-bet></div></div>
+      <div class="controls play hidden" data-p="play"><div class="opts" data-opts></div>
+        <button class="pbtn big g" data-a="cash">💰 Zgarnij <span data-cashv></span></button></div>`;
     drawBus().render($('[data-bus]', felt));
     const msg = $('[data-msg]', felt);
-    const bet = betControl($('[data-bet]', felt), { getMax: E.maxBet, getCoins: () => st.coins, initial: st.bets.bus || 5 });
+    const bet = betControl($('[data-bet]', felt), { getMax: E.maxBet, getCoins: () => st.coins, initial: st.bets.bus, action: { label: '🚌 Wsiadam' }, onAction: () => { if (!busy && !inHand) start(); } });
     let deck, cards = [], step = 0, stake = 0;
 
-    const setMsg = (t, cls = '') => { msg.textContent = t; msg.className = 'msg ' + cls; };
+    const setMsg = (t, cls = '') => { msg.textContent = tx(t); msg.className = 'msg ' + cls; };
     const moveBus = i => { $('[data-bus]', felt).style.left = `calc(${i < 0 ? 0 : 12 + i * 25}% - 14px)`; };
     const phase = p => {
       felt.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('hidden', x.dataset.p !== p));
@@ -67,7 +67,7 @@ export const bus = {
     });
     const opts = () => {
       $('[data-opts]', felt).innerHTML = STEPS[step].opts.map(([v, l, cls]) =>
-        `<button class="btn big ${cls}" data-pick="${v}">${step === 3 ? `<img src="${suitURL(v)}" style="width:14px;image-rendering:pixelated;background:#fff8ec;padding:2px">` : ''}${l}</button>`).join('');
+        `<button class="pbtn big ${cls}" data-pick="${v}">${l}</button>`).join('');
       const cb = $('[data-a=cash]', felt);
       cb.classList.toggle('hidden', step === 0);
       $('[data-cashv]', felt).textContent = step ? fmt(stake * MULT[step - 1]) : '';
@@ -76,8 +76,7 @@ export const bus = {
 
     function start() {
       const b = bet.get();
-      if (b < 1) return toast('Bilet kosztuje co najmniej 1 monetę.', 'bad');
-      if (!E.placeBet(b)) return toast('Nie masz tylu monet.', 'bad');
+      if (b < 1 || !E.placeBet(b)) { bet.refresh(); return toast('Nie masz monet na bilet.', 'bad'); }
       stake = b; st.bets.bus = b; inHand = true;
       deck = makeDeck(1); cards = []; step = 0;
       clearSlots(); moveBus(-1); steps();
@@ -88,7 +87,7 @@ export const bus = {
     async function pickOpt(choice) {
       busy = true;
       $$('[data-opts] button', felt).forEach(b => (b.disabled = true));
-      const c = deck.pop();
+      const c = luckyPop(deck, E.luckChance('roxy'), x => (check(step, choice, [...cards, x]) ? 1 : 0));
       cards.push(c);
       const slot = $(`[data-c="${step}"]`, felt);
       slot.innerHTML = '';
@@ -125,18 +124,17 @@ export const bus = {
       end(pay);
     }
     function end(pay) {
-      E.settle(stake, pay);
       inHand = false; steps();
       phase('bet');
+      E.settle(stake, pay, 'roxy');
       setTimeout(() => { if (!inHand) moveBus(-1); }, 1500);
     }
 
     felt.addEventListener('click', e => {
       if (busy) return;
       const p = e.target.closest('[data-pick]');
-      if (p) return pickOpt(p.dataset.pick);
+      if (p && inHand) return pickOpt(p.dataset.pick);
       const a = e.target.closest('[data-a]')?.dataset.a;
-      if (a === 'start') start();
       if (a === 'cash' && inHand && step > 0) cash();
     });
     moveBus(-1);

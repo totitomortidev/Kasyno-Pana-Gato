@@ -1,14 +1,21 @@
 import { router } from '../router.js';
-import { S } from '../state.js';
+import { S, on } from '../state.js';
 import * as E from '../economy.js';
 import { DEALERS, drawDealer, drawGato, GATO_LINES } from '../sprites.js';
-import { fmt, pick, toast, $, $$, modal } from '../ui.js';
+import { fmt, pick, toast, tx, $, $$, modal } from '../ui.js';
+import { riskHTML, luckPct } from './bar.js';
 import { sfx } from '../audio.js';
 import { blackjack } from '../games/blackjack.js';
-import { poker } from '../games/poker.js';
+import { holdem } from '../games/holdem.js';
 import { bus } from '../games/bus.js';
 
-const GAMES = { raven: blackjack, violet: poker, roxy: bus };
+const GAMES = { raven: blackjack, violet: holdem, roxy: bus };
+
+/** serduszka sympatii krupierki (0–100 → 5 serc) */
+export function hearts(id) {
+  const v = S.data.symp[id] || 0, full = Math.floor(v / 20), half = v % 20 >= 10;
+  return `<span class="hearts" title="Sympatia ${v}/100 (+${(v / 10).toFixed(0)}% szczęścia przy jej stole)">${'♥'.repeat(full)}${half ? '<i>♥</i>' : ''}<u>${'♥'.repeat(5 - full - (half ? 1 : 0))}</u></span>`;
+}
 
 /* ---------------- LOBBY ---------------- */
 export function casinoScreen(el) {
@@ -28,12 +35,18 @@ export function casinoScreen(el) {
       </div>
     </div>
     <div data-handout></div>
+    <div class="bar-banner" data-go="bar">
+      <div class="bb-ttl">🍸 BAR</div>
+      <div class="bb-body"><div class="bb-luck">🍀 Szczęście <b>+${luckPct()}%</b></div>${riskHTML(st.bar.risk, { small: true })}</div>
+      <button class="pbtn g" data-go="bar">Idź do baru →</button>
+    </div>
     <div class="tables">
       ${Object.values(DEALERS).map(d => `
         <div class="tcard ${d.cls}" data-table="${d.id}">
           <div class="stage"><canvas data-d="${d.id}"></canvas></div>
           <h3>${d.name}</h3>
           <div class="game">${d.game}</div>
+          <div class="symp">${hearts(d.id)}</div>
           <div class="lim">Zakład od 1 do ${E.maxBet() === Infinity ? '∞' : fmt(E.maxBet())}</div>
           <button class="btn ${d.theme}">Usiądź przy stole</button>
         </div>`).join('')}
@@ -86,19 +99,38 @@ export function tableScreen(el, { dealer = 'raven' } = {}) {
       <button class="btn ghost" data-back>← Lobby</button>
       <h2>${D.game} <small class="muted">przy stole ${D.name}</small></h2>
       <span class="spacer"></span>
-      <button class="btn ghost" data-rules>📜 Zasady</button>
+      <button class="btn ghost" data-rules>📜 <span>Zasady</span></button>
     </div>
+    <div class="table-info" data-info></div>
     <div class="table-grid">
       <aside class="dealer-box" style="--tc: var(--${D.theme})">
         <div class="bubble" data-bubble></div>
         <div class="dealer-stage"><canvas></canvas></div>
-        <div class="nameplate">${D.name}</div>
+        <div class="nameplate">${D.name} <span data-hearts>${hearts(dealer)}</span></div>
       </aside>
       <section class="felt ${dealer}" data-felt></section>
     </div>`;
+  const st = S.data;
+  const info = () => {
+    const H = E.HOUSES[st.house.level], t = H.tax;
+    const html = `
+      <span class="pill" title="Mnożnik wygranych z domu">🏠 Wygrane ×${H.win.toFixed(2).replace('.', ',')}</span>
+      <span class="pill ${t && st.coins < t && st.taxIn <= 2 ? 'warn' : ''}" title="Podatek od nieruchomości co 5 rund">📜 ${t ? `Podatek ${fmt(t)} za ${st.taxIn} ${st.taxIn === 1 ? 'rundę' : 'rundy'}` : 'Bez podatku'}</span>
+      <span class="pill" title="Szczęście z baru">🍀 +${luckPct()}%</span>
+      ${st.house.booth > 0 ? `<span class="pill" title="Dochód budki na rundę">🎰 ${E.boothActive() ? '+' + fmt(E.boothInc()) : 'wył.'}</span>` : ''}
+      <span class="tinfo-risk">${riskHTML(st.bar.risk, { small: true })}</span>`;
+    const box = $('[data-info]', el);
+    if (box._h !== html) { box.innerHTML = html; box._h = html; }
+    $('[data-hearts]', el).innerHTML = hearts(dealer);
+  };
+  info();
+  router.every(1000, info);
+  router.onLeave(on('round', () => setTimeout(info, 50)));
   const dw = dealerWidget($('canvas', el), $('[data-bubble]', el), dealer);
   dw.say(pick(D.lines.greet), 'wink');
   game.mount($('[data-felt]', el), dw);
+  // na telefonie od razu pokaż cały stół z przyciskami (bez przewijania)
+  if (window.innerWidth <= 600) router.later(60, () => $('[data-felt]', el)?.scrollIntoView({ block: 'end' }));
   el.addEventListener('click', e => {
     if (e.target.closest('[data-back]')) {
       if (game.busy?.()) return toast('Najpierw dokończ rozdanie.', 'bad');
@@ -122,7 +154,7 @@ export function dealerWidget(canvas, bubble, id) {
   return {
     D,
     say(text, m = 'neutral', ms = 3200) {
-      bubble.textContent = text;
+      bubble.textContent = tx(text);
       bubble.classList.remove('pop'); void bubble.offsetWidth; bubble.classList.add('pop');
       this.mood(m, ms);
     },

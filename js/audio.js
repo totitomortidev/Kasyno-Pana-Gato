@@ -42,6 +42,10 @@ export const sfx = {
   buy: () => { tone(660, 0.05, { vol: 0.03 }); tone(990, 0.1, { vol: 0.03, when: 0.05 }); },
   bad: () => tone(160, 0.25, { vol: 0.05, type: 'sawtooth', slide: -60 }),
   meow: () => tone(700, 0.25, { vol: 0.03, type: 'triangle', slide: 300 }),
+  // syrena policyjna: naprzemienne wycie przez ~2,4 s
+  siren: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 620 : 900, 0.4, { vol: 0.035, type: 'square', when: i * 0.4, slide: i % 2 ? 280 : -280 }); },
+  alarm: () => { for (let i = 0; i < 4; i++) tone(440, 0.12, { vol: 0.045, type: 'sawtooth', when: i * 0.22 }); },
+  gulp: () => { tone(220, 0.08, { vol: 0.04, type: 'triangle', slide: -80 }); tone(180, 0.1, { vol: 0.04, type: 'triangle', when: 0.12, slide: -60 }); tone(1200, 0.05, { vol: 0.02, when: 0.3 }); },
 };
 export const isMuted = () => muted;
 export function toggleMute() { muted = !muted; localStorage.setItem('kpg_muted', muted ? '1' : '0'); return muted; }

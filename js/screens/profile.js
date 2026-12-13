@@ -27,6 +27,11 @@ export function profileScreen(el) {
             <dt>Największa wygrana</dt><dd>${money(s.biggestWin)}</dd>
             <dt>Zarobki domu</dt><dd>${money(s.earnedHome)}</dd>
             <dt>Wzięte pożyczki</dt><dd>${s.loans}</dd>
+            <dt>Zapłacone podatki</dt><dd>${money(s.taxes || 0)}</dd>
+            <dt>Zarobki budki</dt><dd>${money(s.boothEarned || 0)}</dd>
+            <dt>Drinki w barze</dt><dd>${s.drinks || 0}</dd>
+            <dt>Wywalony z kasyna</dt><dd>${s.kicked || 0}×</dd>
+            <dt>Naloty CBŚP</dt><dd>${s.raids || 0}×</dd>
           </dl>
         </div>
         <div class="panel alt" style="margin-top:14px">
